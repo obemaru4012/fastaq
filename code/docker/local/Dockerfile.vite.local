@@ -1,0 +1,21 @@
+FROM node:22-slim
+
+# set env
+ENV NODE_ENV=development
+
+# install minimal tools (お好みで)
+RUN apt-get update && apt-get -y install \
+    git \
+    && rm -rf /var/lib/apt/lists/*
+
+# Project dir
+WORKDIR /var/www/fastaq/static
+
+# copy dependency files first (レイヤーキャッシュを効かせるため)
+COPY ./fastaq/static/package.json ./fastaq/static/package-lock.json ./
+RUN npm install
+
+# copy project file
+COPY ./fastaq/static /var/www/fastaq/static
+
+EXPOSE 5173

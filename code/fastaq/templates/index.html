@@ -1,0 +1,20 @@
+{% extends "base.html" %} {% block title %}
+<title>{{ page_title }} | FaStaq</title>
+{% endblock %} {% block head %} {{ super() }} {% endblock %} {% block content %}
+
+<!-- prettier-ignore -->
+<div id="root" data-data='{{ data | tojson | e }}'></div>
+
+{% endblock %} {% block scripts %} html {% if is_dev %}
+<script type="module">
+  import RefreshRuntime from "{{ vite_dev_server }}/@react-refresh";
+  RefreshRuntime.injectIntoGlobalHook(window);
+  window.$RefreshReg$ = () => {};
+  window.$RefreshSig$ = () => (type) => type;
+  window.__vite_plugin_react_preamble_installed__ = true;
+</script>
+<script type="module" src="{{ vite_dev_server }}/@vite/client"></script>
+<script type="module" src="{{ vite_dev_server }}/{{ vite_entry }}"></script>
+{% else %}
+<script type="module" src="{{ url_for('static', path=file_name) }}"></script>
+{% endif %} {% endblock %}

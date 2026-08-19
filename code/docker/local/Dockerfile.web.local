@@ -1,0 +1,36 @@
+FROM python:3.12-slim
+
+# set env
+ENV DEBIAN_FRONTEND=noninteractive
+ENV PYTHONUNBUFFERED=1
+
+# install lib
+RUN apt-get update && apt-get -y install \
+    curl \
+    wget \
+    git \
+    vim \
+    build-essential \
+    openssl \
+    && rm -rf /var/lib/apt/lists/*
+
+# install uv (公式バイナリをコピー)
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+
+# Project dir
+WORKDIR /var/www/fastaq
+
+# copy dependency files first (レイヤーキャッシュを効かせるため)
+COPY ./fastaq/pyproject.toml ./fastaq/uv.lock ./
+RUN uv sync --frozen --no-install-project
+
+# copy project file
+COPY ./fastaq /var/www/fastaq
+
+RUN mkdir -p /var/www/fastaq/tmp \
+    && chmod 755 /var/www/fastaq/tmp
+
+# sync again including the project itself
+RUN uv sync --frozen
+
+EXPOSE 8080

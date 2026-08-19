@@ -1,0 +1,54 @@
+services:
+  fastaq-web:
+    build:
+      context: ../../
+      dockerfile: ./docker/local/Dockerfile.web.local
+    container_name: fastaq-web
+    env_file:
+      - ./.env
+    environment:
+      TZ: ${TZ}
+    volumes:
+      - ../../fastaq:/var/www/fastaq
+      - fastaq-web-venv:/var/www/fastaq/.venv
+    command: uv run uvicorn main:app --reload --host 0.0.0.0 --port 8080
+    tty: true
+    stdin_open: true
+    ports:
+      - "${WEB_PORT}:8080"
+    depends_on:
+      - fastaq-database
+
+  fastaq-vite:
+    build:
+      context: ../../
+      dockerfile: ./docker/local/Dockerfile.vite.local
+    container_name: fastaq-vite
+    volumes:
+      - ../../fastaq/static:/var/www/fastaq/static
+      - fastaq-vite-node-modules:/var/www/fastaq/static/node_modules
+    command: npm run dev -- --host 0.0.0.0 --port 5173
+    tty: true
+    stdin_open: true
+    ports:
+      - "${VITE_PORT}:5173"
+
+  fastaq-database:
+    image: mysql:8.0
+    container_name: fastaq-database
+    volumes:
+      - fastaq-db-data:/var/lib/mysql
+      - ../../database/conf:/etc/mysql/conf.d
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      TZ: ${TZ}
+    ports:
+      - "3306:3306"
+
+volumes:
+  fastaq-web-venv:
+  fastaq-vite-node-modules:
+  fastaq-db-data:
