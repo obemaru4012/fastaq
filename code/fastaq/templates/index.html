@@ -5,7 +5,7 @@
 <!-- prettier-ignore -->
 <div id="root" data-data='{{ data | tojson | e }}'></div>
 
-{% endblock %} {% block scripts %} html {% if is_dev %}
+{% endblock %} {% block scripts %} {% if is_dev %}
 <script type="module">
   import RefreshRuntime from "{{ vite_dev_server }}/@react-refresh";
   RefreshRuntime.injectIntoGlobalHook(window);
