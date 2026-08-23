@@ -15,8 +15,7 @@ const getInitialMode = () => {
  */
 const usePageState = ({ props }) => {
   const [mode, setMode] = useState(getInitialMode);
-
-  console.log(props);
+  const isAuthenticated = props.responses?.is_authenticated ?? false;
 
   useEffect(() => {
     window.localStorage.setItem(COLOR_MODE_KEY, mode);
@@ -26,7 +25,7 @@ const usePageState = ({ props }) => {
     setMode((prev) => (prev === "light" ? "dark" : "light"));
   };
 
-  return { mode, toggleMode };
+  return { mode, toggleMode, isAuthenticated };
 };
 
 export default usePageState;

@@ -3,7 +3,7 @@
 {% endblock %} {% block head %} {{ super() }} {% endblock %} {% block content %}
 
 <!-- prettier-ignore -->
-<div id="root" data-data='{{ data | tojson | e }}'></div>
+<div id="root" data-responses='{{ responses | tojson | e }}'></div>
 
 {% endblock %} {% block scripts %} {% if is_dev %}
 <script type="module">

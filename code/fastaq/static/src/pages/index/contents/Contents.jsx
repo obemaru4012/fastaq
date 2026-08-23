@@ -9,8 +9,13 @@ import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useMediaQuery } from "@mui/material";
+// Icons
 import DarkModeIcon from "@mui/icons-material/DarkMode";
+import GitHubIcon from "@mui/icons-material/GitHub";
 import LightModeIcon from "@mui/icons-material/LightMode";
+import LoginIcon from "@mui/icons-material/Login";
+import LogoutIcon from "@mui/icons-material/Logout";
+import SaveIcon from "@mui/icons-material/Save";
 // Theme
 import CustomTheme from "@app/themes/CustomTheme";
 // Logo
@@ -44,13 +49,27 @@ const Contents = ({ state }) => {
           position: "relative"
         }}
       >
-        <IconButton
-          onClick={state.toggleMode}
-          aria-label='toggle dark mode'
-          sx={{ position: "absolute", top: 16, right: 16 }}
+        <Stack
+          direction='row'
+          spacing={1}
+          sx={{ position: "fixed", top: 16, right: 16 }}
         >
-          {state.mode === "dark" ? <LightModeIcon /> : <DarkModeIcon />}
-        </IconButton>
+          <IconButton onClick={state.toggleMode} aria-label='toggle dark mode'>
+            {state.mode === "dark" ? <LightModeIcon /> : <DarkModeIcon />}
+          </IconButton>
+
+          {!state.isAuthenticated && (
+            <IconButton href={"/login"} aria-label='logint'>
+              {<LoginIcon />}
+            </IconButton>
+          )}
+
+          {state.isAuthenticated && (
+            <IconButton href={"/logout"} aria-label='logout'>
+              {<LogoutIcon />}
+            </IconButton>
+          )}
+        </Stack>
 
         <Grid item xs={12}>
           <Box
@@ -102,15 +121,28 @@ const Contents = ({ state }) => {
 
             <Divider sx={{ mb: 4 }} />
 
-            <Button
-              variant='outlined'
-              size='large'
-              href='https://github.com/obemaru4012/fastaq'
-              target='_blank'
-              rel='noopener noreferrer'
-            >
-              {"GitHubを見る"}
-            </Button>
+            <Stack direction='row' gap={2} justifyContent='center'>
+              <Button
+                variant='outlined'
+                size='large'
+                href='https://github.com/obemaru4012/fastaq'
+                target='_blank'
+                rel='noopener noreferrer'
+                startIcon={<GitHubIcon />}
+              >
+                {"GitHubを見る"}
+              </Button>
+              {state.isAuthenticated && (
+                <Button
+                  variant='contained'
+                  size='large'
+                  href='/samples'
+                  startIcon={<SaveIcon />}
+                >
+                  {"サンプルデータ登録"}
+                </Button>
+              )}
+            </Stack>
           </Box>
         </Grid>
       </Grid>

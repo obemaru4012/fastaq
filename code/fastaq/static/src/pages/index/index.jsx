@@ -20,7 +20,7 @@ const Index = () => {
 
   const props = {
     ...rawProps,
-    data: rawProps.data ? JSON.parse(rawProps.data) : {}
+    responses: rawProps.responses ? JSON.parse(rawProps.responses) : {}
   };
 
   // Hooks

@@ -1,21 +1,36 @@
 # type: ignore
-import json
 import os
 import traceback
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
-APP_ENV = os.getenv("APP_ENV", "local")
-IS_DEV = APP_ENV in ("local", "develop")
+from config import settings
+from database import engine
+from modules.authentification.auth import RedirectRequired
+from views.login.login import router as login_router
+from views.index.index import router as index_router
+from views.sample.sample import router as sample_router
+from views.sample.api import router as sample_api_router
+
+IS_DEV = settings.is_dev
 
 BASE_DIR = os.path.dirname(__file__)
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 STATIC_DIST_DIR = os.path.join(STATIC_DIR, "distributions")
-MANIFEST_PATH = os.path.join(STATIC_DIST_DIR, ".vite", "manifest.json")
 
-app = FastAPI(title="fastaq")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    yield
+    engine.dispose()
+
+
+app = FastAPI(title="fastaq", lifespan=lifespan)
 templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
 
 # 開発時: static配下(favicon, distributions等)を直接マウント
@@ -25,54 +40,49 @@ mount_dir = STATIC_DIST_DIR if not IS_DEV and os.path.isdir(STATIC_DIST_DIR) els
 if os.path.isdir(mount_dir):
     app.mount("/static", StaticFiles(directory=mount_dir), name="static")
 
+app.include_router(index_router)
+app.include_router(login_router)
+app.include_router(sample_router)
+app.include_router(sample_api_router)
 
-def get_vite_asset(entry: str) -> dict:
-    """本番ビルド後のmanifest.jsonから、対象entryのファイルパスを引く。
+@app.exception_handler(RedirectRequired)
+async def redirect_required_handler(request: Request, exc: RedirectRequired):
+    return RedirectResponse(url=exc.location, status_code=303)
 
-    開発時はViteのdevサーバーを直接読み込むので使わない。
-    manifest.json内のパスは static/dist/ からの相対パスになっている想定。
+
+def _wants_html(request: Request) -> bool:
+    """ブラウザの直接アクセスかどうかをAcceptヘッダーで判定する。
+
+    Axios等のJSON API呼び出しはこの分岐に入らず、従来通りJSONのエラーを返す。
     """
-    if not os.path.exists(MANIFEST_PATH):
-        return {"file": None, "css": []}
+    return "text/html" in request.headers.get("accept", "")
 
-    with open(MANIFEST_PATH, encoding="utf-8") as f:
-        manifest = json.load(f)
 
-    chunk = manifest.get(entry, {})
-    return {
-        "file": chunk.get("file"),
-        "css": chunk.get("css", []),
+def _render_error_page(request: Request, status_code: int, message: str):
+    context = {
+        "is_dev": IS_DEV,
+        "page_title": f"Error {status_code}",
+        "vite_dev_server": settings.vite_dev_server,
+        "vite_entry": "pages/error/error.jsx",
+        "file_name": "assets/error.js",
+        "responses": {
+            "status_code": status_code,
+            "message": message,
+        },
     }
+    return templates.TemplateResponse(request, "index.html", context, status_code=status_code)
 
 
-@app.get("/healthz", include_in_schema=False)
-async def healthz():
-    return {"status": "ok"}
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    if _wants_html(request):
+        return _render_error_page(request, exc.status_code, str(exc.detail))
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
 
 
-# View層(Jinja2、Swagger対象外)とAPI層(Swagger対象)は別々のrouterファイルに
-# 分割していく想定。ここではまず動作確認用の最小エンドポイントだけ用意する。
-@app.get("/", include_in_schema=False)
-async def index(request: Request):
-    try:
-        data = {"message": "fastaq is running"}
-        context = {
-            "page_title": "Home",
-            "is_dev": IS_DEV,
-            "data": data,
-            "vite_dev_server": "http://localhost:5173",
-            "vite_entry": "pages/index/index.jsx",
-        }
-    
-        if not IS_DEV:
-            asset = get_vite_asset("src/index.jsx")
-            context["file_name"] = asset["file"]
-            context["asset_css"] = asset["css"]
-    
-        return templates.TemplateResponse(request, "index.html", context)
-    except Exception as e:
-        return {
-            "status": "NG",
-            "error": str(e),
-            "traceback": traceback.format_exc(),
-        }
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    traceback.print_exc()
+    if _wants_html(request):
+        return _render_error_page(request, 500, "Internal Server Error")
+    return JSONResponse(status_code=500, content={"detail": "Internal Server Error"})

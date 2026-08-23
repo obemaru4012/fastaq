@@ -11,6 +11,8 @@ const CustomTheme = (mode = "light") => {
   // 画面幅が "lg"（1280px以上）なら true、それ未満なら false
   // const isLargeUp = useMediaQuery(customTheme.breakpoints.up("lg"));
 
+  const inputBackgroundColor = mode === "dark" ? "rgba(255, 255, 255, 0.04)" : "#FCFCFC";
+
   const themeCustom = createTheme({
     palette: {
       mode
@@ -34,6 +36,86 @@ const CustomTheme = (mode = "light") => {
         "Arial",
         "sans-serif"
       ].join(",")
+    },
+    components: {
+      MuiFormLabel: {
+        styleOverrides: {
+          asterisk: {
+            // 元の"*"文字はfontSize:0で潰し、代わりに疑似要素で文字列を出す
+            fontSize: 0,
+            "&::after": {
+              content: '"*"',
+              display: "inline-block",
+              fontSize: "1rem",
+              fontWeight: "bold",
+              color: "#c31144",
+              marginLeft: "8px"
+            }
+          }
+        }
+      },
+      MuiInputLabel: {
+        defaultProps: {
+          shrink: true
+        },
+        styleOverrides: {
+          formControl: {
+            // 移動をクリック時に動かないように固定
+            position: "static",
+            transform: "none",
+            transition: "none",
+            // クリックを可能に
+            pointerEvents: "auto",
+            cursor: "pointer",
+            // 幅いっぱいを解除
+            display: "inline",
+            alignSelf: "start",
+            // タイポグラフィを指定
+            fontSize: "14px",
+            fontWeight: "bold"
+          }
+        }
+      },
+      MuiOutlinedInput: {
+        styleOverrides: {
+          root: {
+            marginTop: 0,
+            backgroundColor: inputBackgroundColor
+          },
+          input: {
+            paddingTop: "14px",
+            paddingBottom: "12px",
+            height: "auto",
+            // Chromeのオートフィル特有の色を完全に消す定番の書き方
+            // (box-shadowで塗り替え、transitionを極端に伸ばして色が一瞬でも見えないようにする)
+            "&:-webkit-autofill, &:-webkit-autofill:hover, &:-webkit-autofill:focus, &:-webkit-autofill:active": {
+              WebkitBoxShadow: `0 0 0 1000px ${inputBackgroundColor} inset`,
+              WebkitTextFillColor: mode === "dark" ? "#fff" : "inherit",
+              caretColor: mode === "dark" ? "#fff" : "inherit",
+              transition: "background-color 9999s ease-in-out 0s"
+            }
+          },
+          notchedOutline: {
+            top: 0,
+            // ラベルが枠線を突き破らなくなったので、notch(切り欠き)は不要
+            "& legend": {
+              display: "none"
+            }
+          }
+        }
+      },
+      MuiTextField: {
+        variants: [
+          {
+            props: { variant: "outlined" },
+            style: {
+              "& .MuiOutlinedInput-root": {
+                borderRadius: "4px"
+              }
+            }
+          }
+        ]
+      }
     }
   });
 
